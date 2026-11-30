@@ -1,4 +1,4 @@
-import type { BudgetMonth, ImportedTransaction } from '@/domain/budget/models'
+import type { BudgetMonth, ImportedTransaction } from '../budget/models.ts'
 
 export interface MonthSummary {
   /** EUR expenses including fees. */

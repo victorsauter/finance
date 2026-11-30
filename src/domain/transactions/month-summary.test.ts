@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyBudgetMonth } from '@/domain/budget/factory'
-import type { ImportedTransaction } from '@/domain/budget/models'
-import { listMonthKeys, summarizeMonth } from './month-summary'
+import { createEmptyBudgetMonth } from '../budget/factory.ts'
+import type { ImportedTransaction } from '../budget/models.ts'
+import { listMonthKeys, summarizeMonth } from './month-summary.ts'
 
 function transaction(
   overrides: Partial<ImportedTransaction>,
