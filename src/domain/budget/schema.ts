@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { MAX_AMOUNT_CENTS } from './money'
-import { monthKey as toMonthKey } from './factory'
+import { MAX_AMOUNT_CENTS } from './money.ts'
+import { monthKey as toMonthKey } from './factory.ts'
 import {
   CURRENT_SCHEMA_VERSION,
   MAX_BUDGET_YEAR,
   MIN_BUDGET_YEAR,
-} from './models'
+} from './models.ts'
 
 const idSchema = z.uuid()
 const centsSchema = z.number().int().nonnegative().max(MAX_AMOUNT_CENTS)
