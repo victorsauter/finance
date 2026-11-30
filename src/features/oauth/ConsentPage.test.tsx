@@ -201,6 +201,24 @@ describe('ConsentPage', () => {
     expect(getAuthorizationDetails).toHaveBeenCalledTimes(2)
   })
 
+  it.each([
+    'javascript:alert(1)',
+    'claude-fake://callback?code=abc',
+  ])('never follows a non-web return address (%s)', async (redirectUrl) => {
+    const user = userEvent.setup()
+    const { client } = fakeClient({
+      approveAuthorization: vi.fn().mockResolvedValue({
+        data: { redirect_url: redirectUrl },
+        error: null,
+      }),
+    })
+    const { redirect } = renderPage({ client, session })
+
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('unsupported address')
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
   it('keeps the request open when approval fails', async () => {
     const user = userEvent.setup()
     const { client } = fakeClient({

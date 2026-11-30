@@ -18,10 +18,13 @@ type Request =
 
 const restartHint = 'Start the connection again from the app that sent you here.'
 
-/** Supabase Auth builds the redirect from the client's registered URI; never follow a script URL. */
+/**
+ * Supabase Auth builds the redirect from the client's registered URI. Dynamic
+ * registration lets any client choose it, so only plain web addresses are followed.
+ */
 function checkedRedirect(url: string) {
   const { protocol } = new URL(url)
-  if (['javascript:', 'data:', 'vbscript:', 'blob:', 'file:'].includes(protocol)) {
+  if (protocol !== 'https:' && protocol !== 'http:') {
     throw new Error('The app returned an unsupported address.')
   }
   return url
