@@ -1,4 +1,4 @@
-import type { CashFlowModel, FlowNode } from './chart-model'
+import type { CashFlowModel, FlowNode } from './chart-model.ts'
 
 /**
  * Below this container width (the chart card, not the screen) the Sankey is

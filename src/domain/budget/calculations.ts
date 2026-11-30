@@ -1,4 +1,4 @@
-import type { BudgetMonth } from './models'
+import type { BudgetMonth } from './models.ts'
 
 export interface AccountAllocation {
   accountId: string

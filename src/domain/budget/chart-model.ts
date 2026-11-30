@@ -1,5 +1,5 @@
-import type { BudgetMonth } from './models'
-import { calculateBudgetSummary } from './calculations'
+import type { BudgetMonth } from './models.ts'
+import { calculateBudgetSummary } from './calculations.ts'
 
 export type FlowNodeKind =
   | 'income'

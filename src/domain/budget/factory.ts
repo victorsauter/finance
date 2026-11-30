@@ -5,12 +5,12 @@ import type {
   ExpenseItem,
   Income,
   Account,
-} from './models'
+} from './models.ts'
 import {
   CURRENT_SCHEMA_VERSION,
   MAX_BUDGET_YEAR,
   MIN_BUDGET_YEAR,
-} from './models'
+} from './models.ts'
 
 export function createId(): string {
   return crypto.randomUUID()

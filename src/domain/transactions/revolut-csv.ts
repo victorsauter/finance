@@ -1,7 +1,7 @@
 import type {
   ImportedTransaction,
   ImportedTransactionKind,
-} from '../budget/models'
+} from '../budget/models.ts'
 
 type CsvDelimiter = ',' | ';' | '\t'
 
