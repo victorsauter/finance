@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -13,8 +13,6 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Section } from '@/components/layout/Section'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-context'
-import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Separator } from '@/components/ui/separator'
 import { touchControl } from '@/components/ui/touch'
@@ -24,6 +22,7 @@ import { IndexedDbBudgetRepository } from '../../data/indexeddb/IndexedDbBudgetR
 import type { AppData } from '../../domain/budget/models'
 import type { CloudSnapshot, SyncStatus } from '../../data/cloud/types'
 import { downloadJson } from '../backup/download'
+import { EmailCodeSignIn } from './EmailCodeSignIn'
 
 function counts(data: AppData) {
   return `${data.budgetMonths.length} budget month(s) and ${data.importedTransactions.length} transaction(s)`
@@ -74,9 +73,6 @@ export function AccountPage() {
   const { client, session, error: authError, signOut } = useAuth()
   const { data } = useBudget()
   const { repository, state } = useSync()
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -101,27 +97,6 @@ export function AccountPage() {
     try { await action() } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The operation failed. Your local data has been kept.')
     } finally { setBusy(false) }
-  }
-
-  const sendLink = (event: FormEvent) => {
-    event.preventDefault()
-    if (!client) return
-    void run(async () => {
-      const { error } = await client.auth.signInWithOtp({ email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/account` } })
-      if (error) throw error
-      setSent(true)
-      setMessage('Check your email for a sign-in link or code. Open the link on this device, or enter the code below.')
-    })
-  }
-
-  const verify = (event: FormEvent) => {
-    event.preventDefault()
-    if (!client) return
-    void run(async () => {
-      const { error } = await client.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' })
-      if (error) throw error
-    })
   }
 
   const enable = (importGuest: boolean) => void run(async () => {
@@ -176,63 +151,14 @@ export function AccountPage() {
           description="We email you a sign-in link and a code. No password to remember."
           contentClassName="flex flex-col gap-5"
         >
-          <form
-            onSubmit={sendLink}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
-          >
-            <Field label="Email address" className="sm:flex-1">
-              {(control) => (
-                <Input
-                  {...control}
-                  aria-describedby={shownError ? errorId : control['aria-describedby']}
-                  className={touchControl}
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  required
-                  onChange={(event) => {
-                    setEmail(event.target.value)
-                    setSent(false)
-                  }}
-                />
-              )}
-            </Field>
-            <Button type="submit" className={cn(touchControl, 'sm:shrink-0')} disabled={busy}>
-              {sent ? 'Send another email' : 'Email me a sign-in link'}
-            </Button>
-          </form>
-          {sent && (
-            <>
-              <Separator />
-              <form
-                onSubmit={verify}
-                className="flex flex-col gap-3 sm:flex-row sm:items-end"
-              >
-                <Field label="Email code" className="sm:flex-1">
-                  {(control) => (
-                    <Input
-                      {...control}
-                      aria-describedby={shownError ? errorId : control['aria-describedby']}
-                      className={touchControl}
-                      value={code}
-                      onChange={(event) => setCode(event.target.value)}
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
-                      required
-                    />
-                  )}
-                </Field>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className={cn(touchControl, 'sm:shrink-0')}
-                  disabled={busy}
-                >
-                  Verify code
-                </Button>
-              </form>
-            </>
-          )}
+          <EmailCodeSignIn
+            client={client}
+            emailRedirectTo={`${window.location.origin}/account`}
+            busy={busy}
+            run={(action) => void run(action)}
+            onSent={() => setMessage('Check your email for a sign-in link or code. Open the link on this device, or enter the code below.')}
+            errorId={shownError ? errorId : undefined}
+          />
           <p className="text-sm text-muted-foreground">
             Signing in does not upload your guest budgets automatically.
           </p>
