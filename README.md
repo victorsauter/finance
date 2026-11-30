@@ -63,6 +63,7 @@ project for production builds and leaves previews local-only.
 | `npm test` | Unit and integration tests |
 | `npm run test:watch` | Unit tests in watch mode |
 | `npm run test:e2e` | Chromium desktop and emulated iPhone browser tests |
+| `npm run icons` | Regenerate the web and iOS app icons from `brand/finance-icon.svg` |
 
 Install the browser once before running end-to-end tests:
 
@@ -86,6 +87,20 @@ $env:VITE_SUPABASE_PUBLISHABLE_KEY = 'placeholder'
 npm run build
 npm run test:e2e
 ```
+
+### App icon
+
+The logo master is `brand/finance-icon.svg` (1024 px, full-bleed square). Do not
+edit the derived files by hand; change the master and run `npm run icons`
+(it renders the SVG in headless Chromium through Playwright):
+
+- `public/finance-icon.svg`: favicon, the same drawing in a rounded square.
+- `public/finance-icon-192.png` and `public/finance-icon-512.png`: opaque
+  full-bleed PNGs with the symbol scaled to 85% so it stays inside the maskable
+  safe zone. The same files serve the manifest `any` and `maskable` icons and
+  the apple-touch-icon.
+- `ios/Finance/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`: the iOS
+  app icon, a single 1024 px PNG without alpha (iOS applies its own mask).
 
 ### Layout checks
 
