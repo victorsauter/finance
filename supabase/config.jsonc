@@ -1,0 +1,92 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // =====================================================================================
+  // LOCAL DEVELOPMENT ONLY.
+  //
+  // This file configures the local Supabase stack started with `npx supabase start`.
+  // NEVER run `supabase config push` against the hosted project: it would overwrite the
+  // hosted Auth settings (Site URL, redirect allow-list, email templates, OAuth server)
+  // with the local values below. Hosted settings are changed in the Supabase dashboard
+  // only; see SUPABASE.md ("Claude connector").
+  //
+  // Settings not listed here use the CLI defaults. Full reference:
+  // https://supabase.com/docs/guides/local-development/cli/config
+  // =====================================================================================
+  "project_id": "finance",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    // The migrations in supabase/migrations are applied on `supabase start`. There is no
+    // seed: sign in through the local web app to create a synthetic account.
+    "seed": {
+      "enabled": false
+    }
+  },
+
+  // Local mail catcher: sign-in codes sent by local Auth are readable at
+  // http://127.0.0.1:54324. Nothing is actually delivered.
+  "local_smtp": {
+    "enabled": true,
+    "port": 54324
+  },
+
+  "auth": {
+    "enabled": true,
+    // The local web app (`npm run dev`). The OAuth consent page is served at
+    // site_url + oauth_server.authorization_url_path.
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": ["http://localhost:5173/account"],
+    "jwt_expiry": 3600,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+
+    "email": {
+      "enabled": true,
+      "enable_confirmations": false,
+      "otp_length": 6,
+      "otp_expiry": 3600,
+      // The web app signs in with the email code; the default local templates only carry a link.
+      "template": {
+        "magic_link": {
+          "subject": "Your Finance sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "confirmation": {
+          "subject": "Confirm your Finance account",
+          "content_path": "./supabase/templates/confirmation.html"
+        }
+      }
+    },
+
+    // OAuth 2.1 server (beta) used by MCP clients such as Claude. Dynamic client
+    // registration is on locally so MCP Inspector can register itself.
+    "oauth_server": {
+      "enabled": true,
+      "authorization_url_path": "/oauth/consent",
+      "allow_dynamic_registration": true
+    }
+  },
+
+  "edge_runtime": {
+    "enabled": true,
+    "policy": "per_worker",
+    "deno_version": 2
+  },
+
+  "functions": {
+    // The MCP server verifies the caller's token itself (withSupabase({ auth: 'user' })).
+    // The gateway must let the unauthenticated OAuth discovery requests through.
+    "mcp": {
+      "verify_jwt": false
+    }
+  }
+}

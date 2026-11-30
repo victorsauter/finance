@@ -1,0 +1,8 @@
+# Supabase CLI local state (may contain local keys)
+.branches
+.temp
+
+# Local secrets for functions and signing keys
+.env
+.env.*
+signing_keys.json

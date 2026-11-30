@@ -203,3 +203,114 @@ Redeploy the previous frontend or rebuild without cloud variables to return to
 guest-only mode; do not drop tables or clear account caches. Existing guest
 IndexedDB and version 2 JSON backups remain compatible. A rollback stops future
 frontend sync but cannot undo already-synced edits; recover those from backups.
+
+## Claude connector
+
+A remote MCP server lets Claude (web, mobile app, voice mode) read the signed-in
+user's Finance document. Design and phases: [ADR 0004](docs/adr/0004-claude-connector.md).
+
+| Piece | Where |
+| --- | --- |
+| MCP server (Edge Function `mcp`) | `supabase/functions/mcp/index.ts`, versions pinned in `deno.json` and `deno.lock` |
+| Local Supabase config | `supabase/config.jsonc` (local only, see warning below) |
+| OAuth consent page | Web route `/oauth/consent` (`src/routes/oauth.consent.tsx`, `src/features/oauth/ConsentPage.tsx`) |
+
+Phase 1 exposes one read-only tool, `get_budget_overview`, returning
+`{ revision, monthCount, transactionCount, activeBudgetMonthId }`. It reads
+`finance_documents` with the caller's token under RLS; no tool takes a user id
+and no secret or service-role key is used. An approved client nevertheless
+holds a normal user token: it could do anything the user can do through the
+Data API. Approve only clients you trust.
+
+> **Never run `supabase config push` against the hosted project.**
+> `supabase/config.jsonc` describes the local stack only; pushing it would
+> overwrite the hosted Auth settings (Site URL, redirect allow-list, email
+> templates, OAuth server). Change hosted settings in the dashboard.
+
+### Run locally
+
+Requires Docker. The Supabase CLI (2.117.0 or later; verified with 3.4.0) and
+Deno run through `npx`, no global install.
+
+```sh
+npx supabase start            # applies supabase/migrations, starts Auth with the OAuth server
+npx supabase functions serve mcp
+```
+
+- The function is at `http://127.0.0.1:54321/functions/v1/mcp`. Without a token
+  it answers `401` with
+  `www-authenticate: Bearer resource_metadata="…/functions/v1/mcp/oauth-protected-resource"`.
+- Protected resource metadata:
+  `http://127.0.0.1:54321/functions/v1/mcp/oauth-protected-resource`.
+- Authorization server metadata:
+  `http://127.0.0.1:54321/auth/v1/.well-known/oauth-authorization-server`.
+  (Locally, the root form `/.well-known/oauth-authorization-server/auth/v1` is
+  not routed and returns `404`.)
+- Local sign-in emails (with the code) are in the mail catcher at
+  `http://127.0.0.1:54324`.
+- Run the web app against the local stack without touching `.env.local`, using
+  the publishable key printed by `supabase start`:
+
+  ```sh
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_PUBLISHABLE_KEY=<local sb_publishable_ key> \
+    npm run build && npx vite preview --port 5173 --strictPort --host localhost
+  ```
+
+  Use the production preview, not `npm run dev`: in development, React's
+  StrictMode double mount can make the one-tab lock report "Account already
+  open in another tab" on `/account`.
+- Test the OAuth flow with MCP Inspector (`npx -y @modelcontextprotocol/inspector`,
+  Streamable HTTP, URL above). Set `MCP_INSPECTOR_SECRET_STORE=memory` to keep
+  its tokens out of the OS keychain. It registers itself, opens the consent
+  page, and after approval lists and calls the tool.
+- Type-check the function: `cd supabase/functions/mcp && npx deno check index.ts`.
+- Stop with `npx supabase stop`.
+
+If port 54321 is taken on your machine, start with another API port, for
+example `SUPABASE_API_PORT=54421 npx supabase start`, and use that port in the
+URLs above.
+
+### Enable on the hosted project (not done yet)
+
+Security settings and deployment are the owner's actions. None of these steps
+has been run; the dashboard labels are taken from the Supabase guides and are
+**unverified** until done.
+
+1. Confirm the Account screen shows sync enabled and **synced**.
+2. **Authentication > JWT Keys**: confirm an asymmetric signing key (ES256 or
+   RS256) is in use. `withSupabase` rejects legacy HS256 tokens. If the project
+   still uses the legacy secret, read Supabase's signing-key rotation guide
+   first: existing sessions depend on it.
+3. **Authentication > OAuth Server**: enable it and set the authorization path
+   to `/oauth/consent`. The Site URL stays `https://finance.victorsauter.com`,
+   so the consent page is `https://finance.victorsauter.com/oauth/consent`.
+4. **Authentication > OAuth Apps**: prefer a pre-registered app for Claude with
+   redirect URIs `https://claude.ai/api/mcp/auth_callback` and
+   `https://claude.com/api/mcp/auth_callback`, entered in Claude as your own
+   OAuth client. Enable dynamic client registration only if Claude cannot use
+   it; with it on, any MCP client can register and ask for consent.
+5. Merge, let Netlify publish the consent page, then deploy the function with
+   the CLI (`supabase login`, `supabase link --project-ref <project-ref>`):
+
+   ```sh
+   supabase functions deploy mcp --no-verify-jwt
+   ```
+
+6. In Claude: **Settings > Connectors > Add custom connector**, URL
+   `https://<project-ref>.supabase.co/functions/v1/mcp`.
+
+Netlify: `/oauth/consent` is served by the SPA fallback (`/* → /index.html`),
+and the PWA service worker answers navigations with the cached `index.html`
+(`navigateFallback`), so the route works for installed and fresh visitors. The
+page needs the network for its Auth calls. Deploy previews have no Supabase
+configuration and show "Cloud sync is not configured".
+
+### Revoke and roll back
+
+- Revoke one client: remove the connector in Claude, and delete the OAuth app
+  (or the dynamically registered client) in **Authentication > OAuth Apps**.
+  Supabase also exposes user grant management (`auth.oauth.listGrants` /
+  `revokeGrant`); there is no UI for it in Finance yet.
+- Turn the connector off: `supabase functions delete mcp`, then disable the
+  OAuth server. The consent route is inert while the OAuth server is off.
+- Phase 1 changes no data and no schema; nothing else needs rolling back.

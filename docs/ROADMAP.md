@@ -27,6 +27,8 @@ de l'épargne et des investissements dans le temps.
   Pas de moteur de synchronisation ni de service hébergé en plus : un seul
   utilisateur, un appareil à la fois. PowerSync a été testé puis écarté car il
   demande un hébergement.
+- En cours : connecteur Claude (serveur MCP sur Supabase, lecture seule
+  d'abord), voir [ADR 0004](./adr/0004-claude-connector.md).
 - Ensuite : patrimoine et stockage, voir [ADR 0002](./adr/0002-wealth-tracking.md)
   (statut : proposé, rien n'est décidé).
 
@@ -65,14 +67,16 @@ flowchart LR
 ## Technical roadmap (English)
 
 Direction and rationale: [ADR 0001 (UI stack)](./adr/0001-ui-stack.md),
-[ADR 0002 (wealth tracking, Proposed)](./adr/0002-wealth-tracking.md) and
-[ADR 0003 (native iPhone client)](./adr/0003-native-ios-client.md).
+[ADR 0002 (wealth tracking, Proposed)](./adr/0002-wealth-tracking.md),
+[ADR 0003 (native iPhone client)](./adr/0003-native-ios-client.md) and
+[ADR 0004 (Claude connector)](./adr/0004-claude-connector.md).
 
 | Phase | Item | Issue | Depends on |
 | --- | --- | --- | --- |
 | 0 | UI rebuild (Tailwind v4, shadcn/ui, TanStack Router, dnd-kit, TanStack Table), yearly month calendar | done (#12) | none |
 | iOS | Native iPhone app: foundations and v1 screens on local data (ADR 0003) | in progress under `ios/` | none |
 | iOS | Stage 4: connect the iPhone app to Supabase on the single JSON document (email code sign-in, offline edits, whole-copy conflict choice); no sync engine | in review (`feat/ios-supabase`) | v1 screens |
+| Claude | Connector phase 1: remote MCP server on Supabase, OAuth consent page, read-only tools (ADR 0004) | in progress (`feat/mcp-connector-skeleton`) | none |
 | 1 | Normalized data model and sync engine (ADR 0002) | [#10](https://github.com/victorsauter/finance/issues/10) | UI rebuild merged |
 | 2 | Net worth: accounts, valuations, evolution chart | [#4](https://github.com/victorsauter/finance/issues/4) | #10 (or a spike inside the current document) |
 | 2 | Investments tracking | [#5](https://github.com/victorsauter/finance/issues/5) | #4 |
